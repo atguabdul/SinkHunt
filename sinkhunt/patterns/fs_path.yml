@@ -1,0 +1,23 @@
+- id: fs-access
+  title: Filesystem read/write with a possibly external path
+  severity: medium
+  why: A path built from untrusted input can read or overwrite files outside the intended directory (path traversal), and a file:// address from untrusted data can point at local files.
+  check: Confirm the path is validated and canonicalized, and constrained to an allowed base directory before the access.
+  regexes:
+    - '\b(?:std::)?fs::(?:read|read_to_string|write|remove_file|remove_dir_all|copy|rename)\s*\('
+    - '\bFile::(?:open|create)\s*\('
+    - 'file://'
+  nearby_ok:
+    - '(?i)canonicalize|strip_prefix|starts_with\s*\(|\.components\s*\('
+  lines: 5
+- id: path-join
+  title: Path built by joining a variable
+  severity: low
+  why: Joining an externally-derived segment can escape the base directory with .. or an absolute path.
+  check: Confirm the joined segment cannot contain traversal or an absolute path.
+  regexes:
+    - '(?i)\b\w*(?:path|dir|folder|root|base|home|cache|temp|data|parent|file)\w*\s*\.join\s*\('
+    - '\bPath(?:Buf)?\b[^;]*\.join\s*\('
+  nearby_ok:
+    - '(?i)canonicalize|strip_prefix|starts_with\s*\('
+  lines: 4

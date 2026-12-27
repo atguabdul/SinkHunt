@@ -1,0 +1,13 @@
+- id: outbound-http
+  title: Outbound HTTP request to a possibly unchecked address
+  severity: medium
+  why: If the address comes from untrusted data, the app can be aimed at internal or loopback hosts (server-side request forgery).
+  check: Confirm the host/scheme/IP is validated (reject loopback, private, link-local and metadata ranges) and that redirects are restricted before the request is sent.
+  regexes:
+    - '\breqwest::(?:get|Client)\b'
+    - '\b(?:client|http|https|http_client|agent|session|web)\s*\.(?:get|post|put|patch|delete|request|head)\s*\('
+    - '\.http_client\(\)\s*\.\s*(?:get|post|request)\s*\('
+    - '\.(?:send|execute)\s*\(\s*\)\s*\.\s*await'
+  nearby_ok:
+    - '(?i)is_loopback|is_private|is_global|is_link_local|is_unspecified|is_public|allow[_ ]?list|PublicOnly|check_name|\.scheme\s*\(\)'
+  lines: 5

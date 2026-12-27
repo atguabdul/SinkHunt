@@ -1,0 +1,12 @@
+- id: hash-without-signature
+  title: Integrity by hash with no signature check
+  severity: medium
+  why: A checksum verifies transfer integrity, not authenticity. If the source or channel is compromised, a matching hash still passes; a cryptographic signature (whose private key is not in the repo) is what proves a downloaded or executed artifact is genuine.
+  check: Confirm a signature is verified for anything downloaded and then executed or installed, not only a SHA-256, and that the artifact is re-checked right before it runs.
+  regexes:
+    - '\bSha256\b'
+    - '\bsha2::'
+    - '\.finalize\s*\(\s*\)'
+  nearby_ok:
+    - '(?i)\bverify\b|signature|minisign|ed25519|authenticode|winverifytrust|\bpgp\b|\bgpg\b'
+  lines: 8

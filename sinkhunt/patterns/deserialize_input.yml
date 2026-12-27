@@ -1,0 +1,9 @@
+- id: untrusted-deserialize
+  title: Deserialization of external input
+  severity: low
+  why: Deserialized data (network, files, IPC, provider responses) is attacker-controlled; every field is a place where unvalidated input enters the program.
+  check: Treat these values as untrusted and validate them before use. Pay special attention to fields that become URLs, hosts, paths or redirects.
+  regexes:
+    - '\bserde_json::from_(?:str|slice|reader)\s*\('
+    - '\b(?:from_str|from_slice|deserialize)\s*(?:::<[^>]+>)?\s*\([^)]*(?:body|bytes|resp|response|payload|input|wire|msg|message|frame)'
+  lines: 1

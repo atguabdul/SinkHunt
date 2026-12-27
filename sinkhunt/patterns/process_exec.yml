@@ -1,0 +1,13 @@
+- id: process-exec
+  title: Spawns an external process
+  severity: medium
+  why: Running an external program with an attacker-influenced path or arguments, or from a user-writable directory, can lead to code execution or privilege escalation (especially when the process is elevated).
+  check: Confirm the executable path and arguments are trusted, the binary lives in a location the current user cannot write to, and that its signature is verified before an elevated launch.
+  regexes:
+    - '\bCommand::new\s*\('
+    - '\bprocess::Command\b'
+  nearby_ok:
+    - '(?i)verify|signature|authenticode|winverifytrust'
+  amplify:
+    - '(?i)cache_dir|temp_dir|data_dir|local_?app_?data|tempfile|std::env::temp|writable|/tmp/|\.keep\(\)'
+  lines: 5

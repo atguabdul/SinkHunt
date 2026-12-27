@@ -1,0 +1,14 @@
+- id: safety-comment
+  title: Document the safety argument
+  severity: low
+  why: A reviewer needs the invariants that justify the unsafe block.
+  check: Explain which preconditions hold here and how the caller maintains them.
+  regexes: ['^\s*(?!//).*?\bunsafe\s*\{']
+  nearby_ok: ['(?i)^\s*//\s*SAFETY:\s*\S']
+  lines: 2
+- id: unfinished
+  title: Unfinished implementation
+  severity: low
+  why: Placeholder macros can interrupt normal execution.
+  check: Confirm the code is intentionally incomplete and tracked.
+  regexes: ['^\s*(?!//)\s*\b(?:todo|unimplemented)!\s*\(']

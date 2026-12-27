@@ -1,0 +1,11 @@
+- id: ffi-boundary
+  title: FFI or raw-pointer / memory operation
+  severity: medium
+  why: Foreign functions and raw-pointer conversions bypass Rust's safety guarantees; a wrong length, lifetime or ownership assumption is memory corruption.
+  check: Confirm lengths, lifetimes and ownership are correct, inputs are bounds-checked, and the foreign side upholds the contract.
+  regexes:
+    - '\bextern\s+"C"'
+    - '\bfrom_raw(?:_parts|_parts_mut|_fd|_os_handle)?\s*\('
+    - '\b(?:std::mem::)?transmute\s*(?:::<|\()'
+    - '\bget_unchecked(?:_mut)?\s*\('
+  lines: 3
