@@ -9,7 +9,7 @@ import yaml
 
 from .engine import LEVELS, local, scan
 from .osv import audit
-from .report import build, markdown
+from .report import build, markdown, sarif
 
 URL = re.compile(r"(?i)^(?:https?://|git@|github\.com/|gitlab\.com/)")
 
@@ -37,6 +37,7 @@ def main(argv=None):
     parser.add_argument("project", help="path to a Rust project, or a git URL to shallow-clone")
     parser.add_argument("--out", type=Path, default=Path("sinkhunt-report.md"))
     parser.add_argument("--json", type=Path)
+    parser.add_argument("--sarif", type=Path, metavar="PATH", help="write a SARIF 2.1.0 report")
     parser.add_argument("--min-severity", choices=LEVELS, default="low")
     parser.add_argument("--offline", action="store_true")
     args = parser.parse_args(argv)
@@ -45,10 +46,14 @@ def main(argv=None):
         manifest = root / "Cargo.toml"
         if not manifest.is_file() or not local(manifest, root):
             parser.error("Expected a local project containing Cargo.toml")
-        outputs = [args.out] + ([args.json] if args.json else [])
-        if len(set(p.resolve() for p in outputs)) != len(outputs):
+        outputs = [(args.out, markdown)]
+        if args.json:
+            outputs.append((args.json, lambda data: json.dumps(data, indent=2)))
+        if args.sarif:
+            outputs.append((args.sarif, sarif))
+        if len({path.resolve() for path, _ in outputs}) != len(outputs):
             parser.error("Use distinct report paths")
-        for path in outputs:
+        for path, _ in outputs:
             if path.exists() or path.is_symlink() or path.suffix.lower() == ".rs":
                 parser.error(f"Choose a new report filename: {path}")
         notes = []
@@ -58,7 +63,8 @@ def main(argv=None):
         else:
             leads.extend(audit(root, notes))
         data = build(leads, notes, args.min_severity)
-        for path, body in zip(outputs, [markdown(data), json.dumps(data, indent=2)]):
+        for path, render in outputs:
+            body = render(data)
             with path.open("x", encoding="utf8") as report:
                 report.write(body)
             print(f"Wrote {path}")

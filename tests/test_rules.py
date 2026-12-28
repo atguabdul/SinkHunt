@@ -9,6 +9,24 @@ from sinkhunt.osv import audit
 
 
 class Review(unittest.TestCase):
+    def test_cli_sarif(self):
+        with TemporaryDirectory() as folder:
+            output = Path(folder) / "review.sarif"
+            main([str(Path(__file__).with_name("fixtures")), "--offline",
+                  "--out", str(output.with_suffix(".md")), "--sarif", str(output)])
+            log = json.loads(output.read_text(encoding="utf8"))
+        self.assertEqual(log["version"], "2.1.0")
+        self.assertEqual(len(log["runs"]), 1)
+        run = log["runs"][0]
+        rules = run["tool"]["driver"]["rules"]
+        ids = {rule["id"] for rule in rules}
+        self.assertEqual(len(ids), len(rules))
+        self.assertTrue(run["results"])
+        levels = {"high": "error", "medium": "warning", "low": "note"}
+        for result in run["results"]:
+            self.assertIn(result["ruleId"], ids)
+            self.assertEqual(result["level"], levels[result["properties"]["severity"]])
+
     def test_cli(self):
         with TemporaryDirectory() as folder:
             md = Path(folder) / "review.md"
