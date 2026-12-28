@@ -7,7 +7,8 @@ import subprocess
 
 import yaml
 
-from .engine import LEVELS, local, scan
+from . import engine
+from .engine import LEVELS, local
 from .osv import audit
 from .report import build, markdown, sarif
 
@@ -40,6 +41,7 @@ def main(argv=None):
     parser.add_argument("--sarif", type=Path, metavar="PATH", help="write a SARIF 2.1.0 report")
     parser.add_argument("--min-severity", choices=LEVELS, default="low")
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--engine", choices=("regex", "ast"), default="regex")
     args = parser.parse_args(argv)
     try:
         root = fetch(args.project)
@@ -57,7 +59,11 @@ def main(argv=None):
             if path.exists() or path.is_symlink() or path.suffix.lower() == ".rs":
                 parser.error(f"Choose a new report filename: {path}")
         notes = []
-        leads = scan(root, notes)
+        if args.engine == "ast":
+            from . import ast_engine
+            leads = ast_engine.scan(root, notes)
+        else:
+            leads = engine.scan(root, notes)
         if args.offline:
             notes.append("OSV skipped in offline mode.")
         else:
