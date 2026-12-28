@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from sinkhunt.cli import main
-from sinkhunt.osv import audit
+from sinkhunt.osv import audit, details
 
 
 class Review(unittest.TestCase):
@@ -56,8 +56,19 @@ class Review(unittest.TestCase):
             self.assertEqual(seen[("safe.rs", "hash-without-signature")], {"low"})
             self.assertEqual(seen[("safe.rs", "safety-comment")], {"low"})
 
+    @patch("sinkhunt.osv.build_opener")
+    def test_details(self, build_opener):
+        fetch = build_opener.return_value.open
+        response = fetch.return_value
+        response.__enter__.return_value.read.return_value = b'{"id":"TEST-2"}'
+        fetch.side_effect = [TimeoutError(), response]
+        self.assertEqual(details(["TEST-1", "TEST-1", "TEST-2"]), {"TEST-2": {"id": "TEST-2"}})
+        self.assertEqual(fetch.call_count, 2)
+        fetch.assert_called_with("https://api.osv.dev/v1/vulns/TEST-2", timeout=8)
+
+    @patch("sinkhunt.osv.details")
     @patch("sinkhunt.osv.query")
-    def test_audit(self, query):
+    def test_audit(self, query, fetch):
         with TemporaryDirectory() as folder:
             root = Path(folder).resolve()
             (root / "Cargo.lock").write_text("""[[package]]
@@ -68,8 +79,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 name = "private"
 version = "0.1.0"
 """, encoding="utf8")
-            query.return_value = [{"vulns": [{"id": "TEST-1"}]}]
-            self.assertEqual(audit(root, [])[0]["id"], "TEST-1")
+            query.return_value = [{"vulns": [{"id": "TEST-1"}, {"id": "TEST-2"}, {"id": "TEST-3"}]}]
+            fetch.return_value = {
+                "TEST-1": {"database_specific": {"informational": "unmaintained"},
+                           "summary": "No longer maintained"},
+                "TEST-2": {"severity": [{"type": "CVSS_V3",
+                                         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}]},
+            }
+            notes = []
+            leads = audit(root, notes)
+            self.assertEqual([(lead["id"], lead["severity"]) for lead in leads],
+                             [("TEST-1", "low"), ("TEST-2", "high"), ("TEST-3", "medium")])
+            self.assertEqual(leads[0]["title"], "No longer maintained")
+            self.assertEqual(leads[0]["why"], "TEST-1: No longer maintained")
+            self.assertEqual(leads[0]["snippet"], "demo 1.0.0")
+            self.assertFalse(leads[0]["amplified"])
+            self.assertEqual(leads[1]["title"], "TEST-2")
+            self.assertIn("TEST-3", notes[0])
             query.assert_called_once_with([("demo", "1.0.0")])
             query.side_effect = TimeoutError("offline")
             notes = []

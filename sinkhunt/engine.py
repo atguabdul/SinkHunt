@@ -14,7 +14,7 @@ TEST_FILE = re.compile(r"^(?:test_.*|tests?)\.rs$|_tests?\.rs$")
 
 def rules():
     for path in sorted(Path(__file__).with_name("patterns").glob("*.yml")):
-        for item in yaml.safe_load(path.read_text(encoding="utf8")):
+        for item in (yaml.safe_load(path.read_text(encoding="utf8")) or []):
             info = {k: item[k] for k in ("id", "title", "severity", "why", "check")}
             level = LEVELS.index(info["severity"])
             window = int(item.get("lines", 3))
@@ -55,7 +55,8 @@ def scan(root, notes):
     for file, source in sources(root, notes):
         lines = source.splitlines()
         for i, line in enumerate(lines):
-            if line.lstrip().startswith("//"):
+            stripped = line.lstrip()
+            if stripped.startswith("//") or stripped.startswith("use "):
                 continue
             for info, level, window, hits, ok, bad in checks:
                 if not any(rx.search(line) for rx in hits):

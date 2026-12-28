@@ -76,6 +76,8 @@ def scan(root, notes):
         masked, starts, scopes = _index(tree.root_node, data)
         offset = 0
         for number, (line, code) in enumerate(zip(source.split("\n"), masked.split("\n")), 1):
+            if code.lstrip().startswith("use "):
+                continue
             for info, level, _, hits, ok, bad in checks:
                 # Masking must never introduce a match absent from the source.
                 match = next((m for rx in hits if (m := rx.search(code))

@@ -69,8 +69,8 @@ def markdown(data):
             location += f":{lead['line']}"
         snippet = lead["snippet"]
         fence = "`" * max([3] + [len(run)+1 for run in re.findall("`+", snippet)])
-        rows.extend(["", f"## {lead['severity']} · {lead['title']} ({lead['id']})", "",
+        rows.extend(["", f"## {escape(lead['severity'])} · {escape(lead['title'])} ({escape(lead['id'])})", "",
                      f"<code>{escape(location)}</code>", "", fence, snippet, fence, "",
-                     f"**Why** {lead['why']}", "", f"**Check** {lead['check']}", "",
+                     f"**Why** {escape(lead['why'])}", "", f"**Check** {escape(lead['check'])}", "",
                      f"Nearby mitigating pattern: {lead['nearby_ok']}"])
     return "\n".join(rows) + "\n"
