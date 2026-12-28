@@ -69,6 +69,7 @@ def scan(root, notes):
 def make_lead(info, level, file, number, line, span, ok, bad):
     nearby = any(rx.search(near) for rx in ok for near in span)
     amplified = any(rx.search(near) for rx in bad for near in span)
-    rank = min(len(LEVELS)-1, max(0, level - int(nearby) + int(amplified)))
+    # an amplifier wins: a weak nearby_ok match must not cancel a real escalation
+    rank = min(len(LEVELS)-1, max(0, level + int(amplified) - int(nearby and not amplified)))
     return dict(info, file=file, line=number, snippet=line.strip(), nearby_ok=nearby,
                 amplified=amplified, severity=LEVELS[rank])

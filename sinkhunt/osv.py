@@ -68,6 +68,19 @@ def _score(value):
         return None
 
 
+def _fixed(record):
+    """Fixed versions the advisory lists, in order, for the reviewer's check hint."""
+    out = []
+    for aff in record.get("affected", []) or []:
+        if not isinstance(aff, dict):
+            continue
+        for rng in aff.get("ranges", []) or []:
+            for ev in (rng.get("events", []) or []) if isinstance(rng, dict) else []:
+                if isinstance(ev, dict) and ev.get("fixed") and str(ev["fixed"]) not in out:
+                    out.append(str(ev["fixed"]))
+    return ", ".join(out)
+
+
 def _severity(record):
     db = record.get("database_specific")
     db = db if isinstance(db, dict) else {}
@@ -121,14 +134,18 @@ def audit(root, notes):
                 for advisory in result.get("vulns", []):
                     advisory_id = advisory["id"]
                     record = cache[advisory_id]
+                    if record.get("withdrawn"):
+                        continue
                     summary = record.get("summary")
                     summary = " ".join(summary.split()) if isinstance(summary, str) else ""
+                    fixed = _fixed(record)
+                    check = ("Read the advisory; confirm the version is in range. "
+                             + (f"Fixed in: {fixed}." if fixed else "No fixed version is listed."))
                     leads.append(dict(id=advisory_id, title=summary[:120] or advisory_id,
                                       file="Cargo.lock", line=None, snippet=f"{name} {version}",
                                       severity=_severity(record), nearby_ok=False, amplified=False,
                                       why=f"{advisory_id}: {summary or 'OSV lists this version.'}",
-                                      check="Read the advisory; confirm the version is in range "
-                                            "and whether a fixed version exists."))
+                                      check=check))
         notes.append(f"OSV checked {len(crates)} crates.io versions. Other sources excluded.")
     except (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError) as error:
         notes.append(f"OSV audit incomplete: {error}")
