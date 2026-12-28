@@ -26,8 +26,18 @@ source excerpts, so keep them private. Counts reflect the selected minimum
 By default the audit sends crates.io package names and versions from Cargo.lock
 to https://api.osv.dev/v1/querybatch using HTTPS. Use --offline to prevent this.
 Local, git and alternative registry dependencies are excluded. Missing lockfiles
-and failed queries appear in the notes. Advisory IDs receive medium review priority
-regardless of actual impact. The tests mock OSV.
+and failed queries appear in the notes. Each advisory is graded by its OSV severity
+(CVSS score or informational type: unmaintained/notice -> low), withdrawn advisories
+are skipped, and the check hint lists any fixed version. The tests mock OSV.
+
+## GUI
+
+Run `python -m sinkhunt.gui` from this directory. Browse to a Rust project or
+enter a git URL, choose the scan options, and click **Scan**. Select a lead
+to inspect it or use **Save report…** to create a new Markdown, JSON, or SARIF file.
+**Offline** skips OSV. Cloning a git URL still requires network access.
+
+The Tkinter GUI can be packaged as a Windows executable with PyInstaller later.
 
 ## Rule packs
 
